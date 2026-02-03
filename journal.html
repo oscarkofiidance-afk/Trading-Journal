@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mini Journal de Trading</title>
+  <style>
+    :root { --bg:#0f172a; --card:#111827; --muted:#94a3b8; --txt:#e5e7eb; --acc:#22c55e; --bad:#ef4444; --warn:#f59e0b; }
+    body { margin:0; font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial; background:linear-gradient(180deg,#0b1022,#0f172a); color:var(--txt); }
+    .wrap { max-width:1100px; margin:24px auto; padding:0 14px; }
+    h1 { margin:0 0 8px; font-size:20px; }
+    .sub { color:var(--muted); margin:0 0 18px; font-size:13px; }
+    .grid { display:grid; grid-template-columns: 1fr; gap:12px; }
+    @media (min-width: 900px){ .grid { grid-template-columns: 420px 1fr; } }
+    .card { background:rgba(17,24,39,.9); border:1px solid rgba(148,163,184,.18); border-radius:14px; padding:14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+    label { display:block; font-size:12px; color:var(--muted); margin:10px 0 6px; }
+    input, select, textarea { width:100%; padding:10px 10px; background:#0b1224; border:1px solid rgba(148,163,184,.25); color:var(--txt); border-radius:10px; outline:none; }
+    textarea { min-height:72px; resize:vertical; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .row3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+    .btns { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+    button { border:0; border-radius:10px; padding:10px 12px; cursor:pointer; font-weight:600; }
+    .primary { background:var(--acc); color:#06210f; }
+    .ghost { background:transparent; border:1px solid rgba(148,163,184,.35); color:var(--txt); }
+    .danger { background:var(--bad); color:#2a0707; }
+    .warn { background:var(--warn); color:#2a1a07; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { padding:10px 8px; border-bottom:1px solid rgba(148,163,184,.18); vertical-align:top; }
+    th { text-align:left; color:var(--muted); font-weight:600; position:sticky; top:0; background:rgba(17,24,39,.98); }
+    .pill { padding:2px 8px; border-radius:999px; font-size:12px; font-weight:700; display:inline-block; }
+    .buy { background:rgba(34,197,94,.15); color:#86efac; border:1px solid rgba(34,197,94,.25); }
+    .sell { background:rgba(59,130,246,.12); color:#93c5fd; border:1px solid rgba(59,130,246,.22); }
+    .pos { color:#86efac; font-weight:700; }
+    .neg { color:#fca5a5; font-weight:700; }
+    .muted { color:var(--muted); }
+    .topbar { display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between; align-items:center; margin-bottom:12px;}
+    .stats { display:grid; grid-template-columns: repeat(2, 1fr); gap:10px; }
+    @media (min-width: 900px){ .stats { grid-template-columns: repeat(4, 1fr); } }
+    .stat { background:#0b1224; border:1px solid rgba(148,163,184,.18); border-radius:12px; padding:10px; }
+    .stat .k { font-size:12px; color:var(--muted); }
+    .stat .v { font-size:18px; font-weight:800; margin-top:4px; }
+    .small { font-size:12px; }
+    .toolbar { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+    .right { margin-left:auto; }
+    .search { max-width:260px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Mini Journal de Trading</h1>
+    <p class="sub">Registro local (no se sube a internet). Guarda tus operaciones con lotaje, pips y métricas.</p>
+
+    <div class="grid">
+      <!-- FORM -->
+      <div class="card">
+        <h2 style="margin:0 0 6px; font-size:16px;">Nueva operación</h2>
+        <div class="row">
+          <div>
+            <label>Fecha</label>
+            <input id="date" type="date" />
+          </div>
+          <div>
+            <label>Símbolo</label>
+            <input id="symbol" type="text" value="US30" />
+          </div>
+        </div>
+
+        <div class="row3">
+          <div>
+            <label>Dirección</label>
+            <select id="side">
+              <option value="BUY">BUY</option>
+              <option value="SELL">SELL</option>
+            </select>
+          </div>
+          <div>
+            <label>Lotaje</label>
+            <input id="lots" type="number" step="0.01" min="0" placeholder="Ej: 0.10" />
+          </div>
+          <div>
+            <label>Pips (±)</label>
+            <input id="pips" type="number" step="0.1" placeholder="Ej: 25 ó -12" />
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>R (opcional)</label>
+            <input id="r" type="number" step="0.01" placeholder="Ej: 1.20 ó -0.50" />
+          </div>
+          <div>
+            <label>Sesión (opcional)</label>
+            <select id="session">
+              <option value="">—</option>
+              <option value="Asia">Asia</option>
+              <option value="London">London</option>
+              <option value="NY AM">NY AM</option>
+              <option value="NY PM">NY PM</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Comentario (setup / notas)</label>
+        <textarea id="note" placeholder="Ej: CHOCH + FVG, entrada en retroceso..."></textarea>
+
+        <div class="btns">
+          <button class="primary" id="saveBtn">Guardar</button>
+          <button class="ghost" id="resetBtn">Limpiar</button>
+          <button class="warn" id="exportBtn">Exportar CSV</button>
+          <label class="ghost" style="padding:10px 12px; border-radius:10px; cursor:pointer;">
+            Importar CSV
+            <input id="importInput" type="file" accept=".csv" style="display:none" />
+          </label>
+          <button class="danger" id="clearAllBtn">Borrar todo</button>
+        </div>
+
+        <p class="muted small" style="margin:10px 0 0;">
+          Tip: usa pips positivos para ganancia y negativos para pérdida.
+        </p>
+      </div>
+
+      <!-- TABLE + STATS -->
+      <div class="card">
+        <div class="topbar">
+          <div>
+            <h2 style="margin:0; font-size:16px;">Operaciones</h2>
+            <div class="muted small" id="countLbl"></div>
+          </div>
+
+          <div class="toolbar right">
+            <input class="search" id="search" placeholder="Buscar (símbolo, nota, sesión)..." />
+            <select id="filterSide">
+              <option value="">Todas</option>
+              <option value="BUY">BUY</option>
+              <option value="SELL">SELL</option>
+            </select>
+            <select id="filterSymbol">
+              <option value="">Símbolo</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="stats" id="stats"></div>
+
+        <div style="overflow:auto; border-radius:12px; margin-top:12px;">
+          <table>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Símbolo</th>
+                <th>Dir.</th>
+                <th>Lots</th>
+                <th>Pips</th>
+                <th>R</th>
+                <th>Sesión</th>
+                <th>Notas</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const LS_KEY = "mini_journal_trades_v1";
+
+  const $ = (id) => document.getElementById(id);
+
+  const el = {
+    date: $("date"),
+    symbol: $("symbol"),
+    side: $("side"),
+    lots: $("lots"),
+    pips: $("pips"),
+    r: $("r"),
+    session: $("session"),
+    note: $("note"),
+    saveBtn: $("saveBtn"),
+    resetBtn: $("resetBtn"),
+    exportBtn: $("exportBtn"),
+    importInput: $("importInput"),
+    clearAllBtn: $("clearAllBtn"),
+    tbody: $("tbody"),
+    stats: $("stats"),
+    countLbl: $("countLbl"),
+    search: $("search"),
+    filterSide: $("filterSide"),
+    filterSymbol: $("filterSymbol"),
+  };
+
+  // default date = today
+  const today = new Date();
+  el.date.value = today.toISOString().slice(0,10);
+
+  let trades = load();
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(LS_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function save() {
+    localStorage.setItem(LS_KEY, JSON.stringify(trades));
+  }
+
+  function uid() {
+    return Math.random().toString(16).slice(2) + "-" + Date.now().toString(16);
+  }
+
+  function num(v) {
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  }
+
+  function fmt(n, digits=2) {
+    if (n === null || n === undefined) return "";
+    return Number(n).toFixed(digits).replace(/\.00$/, "");
+  }
+
+  function esc(s) {
+    return (s ?? "").toString().replace(/[&<>"']/g, m =>
+      ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[m])
+    );
+  }
+
+  function resetForm() {
+    el.symbol.value = "US30";
+    el.side.value = "BUY";
+    el.lots.value = "";
+    el.pips.value = "";
+    el.r.value = "";
+    el.session.value = "";
+    el.note.value = "";
+    el.date.value = new Date().toISOString().slice(0,10);
+  }
+
+  function upsertTrade(t) {
+    const idx = trades.findIndex(x => x.id === t.id);
+    if (idx >= 0) trades[idx] = t;
+    else trades.unshift(t); // newest first
+    save();
+    render();
+  }
+
+  function computeStats(list) {
+    const n = list.length;
+    const wins = list.filter(t => (t.pips ?? 0) > 0).length;
+    const losses = list.filter(t => (t.pips ?? 0) < 0).length;
+    const breakeven = n - wins - losses;
+
+    const pipsTotal = list.reduce((a,t) => a + (t.pips ?? 0), 0);
+    const pipsAvg = n ? pipsTotal / n : 0;
+
+    const rVals = list.map(t => t.r).filter(v => typeof v === "number" && Number.isFinite(v));
+    const rTotal = rVals.reduce((a,v) => a + v, 0);
+    const rAvg = rVals.length ? rTotal / rVals.length : 0;
+
+    const winrate = n ? (wins / n) * 100 : 0;
+
+    return { n, wins, losses, breakeven, pipsTotal, pipsAvg, rTotal, rAvg, winrate };
+  }
+
+  function renderStats(s) {
+    const items = [
+      { k: "Operaciones", v: s.n },
+      { k: "Winrate", v: s.n ? `${fmt(s.winrate,1)}%` : "—" },
+      { k: "Pips totales", v: `${fmt(s.pipsTotal,1)}` },
+      { k: "Pips promedio", v: s.n ? `${fmt(s.pipsAvg,1)}` : "—" },
+      { k: "R total", v: s.n ? `${fmt(s.rTotal,2)}` : "—" },
+      { k: "R promedio", v: s.n ? `${fmt(s.rAvg,2)}` : "—" },
+      { k: "Ganadas / Perdidas", v: `${s.wins} / ${s.losses}` },
+      { k: "Breakeven", v: `${s.breakeven}` },
+    ];
+
+    el.stats.innerHTML = items.map(it => `
+      <div class="stat">
+        <div class="k">${esc(it.k)}</div>
+        <div class="v">${esc(it.v)}</div>
+      </div>
+    `).join("");
+  }
+
+  function getFiltered() {
+    const q = el.search.value.trim().toLowerCase();
+    const side = el.filterSide.value;
+    const sym = el.filterSymbol.value;
+
+    return trades.filter(t => {
+      if (side && t.side !== side) return false;
+      if (sym && t.symbol !== sym) return false;
+      if (!q) return true;
+      const hay = `${t.symbol} ${t.side} ${t.session ?? ""} ${t.note ?? ""}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  function renderSymbolFilter() {
+    const syms = Array.from(new Set(trades.map(t => t.symbol).filter(Boolean))).sort();
+    const cur = el.filterSymbol.value;
+    el.filterSymbol.innerHTML = `<option value="">Símbolo</option>` + syms.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    if (syms.includes(cur)) el.filterSymbol.value = cur;
+  }
+
+  function render() {
+    renderSymbolFilter();
+
+    const list = getFiltered();
+    const s = computeStats(list);
+    renderStats(s);
+
+    el.countLbl.textContent = `${list.length} mostradas (de ${trades.length} total)`;
+
+    el.tbody.innerHTML = list.map(t => {
+      const p = t.pips ?? 0;
+      const pCls = p > 0 ? "pos" : (p < 0 ? "neg" : "muted");
+      const dirCls = t.side === "BUY" ? "buy" : "sell";
+      return `
+        <tr>
+          <td>${esc(t.date)}</td>
+          <td>${esc(t.symbol)}</td>
+          <td><span class="pill ${dirCls}">${esc(t.side)}</span></td>
+          <td>${esc(fmt(t.lots,2))}</td>
+          <td class="${pCls}">${esc(fmt(t.pips,1))}</td>
+          <td>${t.r === null || t.r === undefined ? "" : esc(fmt(t.r,2))}</td>
+          <td>${esc(t.session ?? "")}</td>
+          <td class="muted">${esc(t.note ?? "")}</td>
+          <td>
+            <button class="ghost" data-edit="${esc(t.id)}">Editar</button>
+            <button class="danger" data-del="${esc(t.id)}">Borrar</button>
+          </td>
+        </tr>
+      `;
+    }).join("");
+
+    // wire actions
+    el.tbody.querySelectorAll("button[data-del]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-del");
+        trades = trades.filter(x => x.id !== id);
+        save(); render();
+      });
+    });
+
+    el.tbody.querySelectorAll("button[data-edit]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const id = btn.getAttribute("data-edit");
+        const t = trades.find(x => x.id === id);
+        if (!t) return;
+        // load into form
+        el.date.value = t.date ?? new Date().toISOString().slice(0,10);
+        el.symbol.value = t.symbol ?? "US30";
+        el.side.value = t.side ?? "BUY";
+        el.lots.value = t.lots ?? "";
+        el.pips.value = t.pips ?? "";
+        el.r.value = (t.r === null || t.r === undefined) ? "" : t.r;
+        el.session.value = t.session ?? "";
+        el.note.value = t.note ?? "";
+        el.saveBtn.textContent = "Actualizar";
+        el.saveBtn.dataset.editing = id;
+      });
+    });
+  }
+
+  function toCSV(rows) {
+    const header = ["id","date","symbol","side","lots","pips","r","session","note"];
+    const lines = [header.join(",")];
+    for (const t of rows) {
+      const vals = header.map(k => {
+        const v = t[k];
+        const s = (v === null || v === undefined) ? "" : String(v);
+        // escape CSV
+        if (/[",\n]/.test(s)) return `"${s.replace(/"/g,'""')}"`;
+        return s;
+      });
+      lines.push(vals.join(","));
+    }
+    return lines.join("\n");
+  }
+
+  function fromCSV(text) {
+    // Simple CSV parser (handles quoted fields).
+    const rows = [];
+    let i = 0, field = "", row = [], inQuotes = false;
+
+    function pushField() { row.push(field); field = ""; }
+    function pushRow() { rows.push(row); row = []; }
+
+    while (i < text.length) {
+      const c = text[i];
+      if (inQuotes) {
+        if (c === '"' && text[i+1] === '"') { field += '"'; i += 2; continue; }
+        if (c === '"') { inQuotes = false; i++; continue; }
+        field += c; i++; continue;
+      } else {
+        if (c === '"') { inQuotes = true; i++; continue; }
+        if (c === ',') { pushField(); i++; continue; }
+        if (c === '\n') { pushField(); pushRow(); i++; continue; }
+        if (c === '\r') { i++; continue; }
+        field += c; i++; continue;
+      }
+    }
+    pushField(); pushRow();
+
+    const [header, ...data] = rows;
+    if (!header) return [];
+    const idx = Object.fromEntries(header.map((h, j) => [h.trim(), j]));
+
+    const out = [];
+    for (const r of data) {
+      if (r.length === 1 && r[0] === "") continue;
+      const t = {
+        id: r[idx.id] || uid(),
+        date: r[idx.date] || new Date().toISOString().slice(0,10),
+        symbol: r[idx.symbol] || "US30",
+        side: (r[idx.side] || "BUY").toUpperCase(),
+        lots: num(r[idx.lots]),
+        pips: num(r[idx.pips]),
+        r: num(r[idx.r]),
+        session: r[idx.session] || "",
+        note: r[idx.note] || "",
+      };
+      out.push(t);
+    }
+    return out;
+  }
+
+  // EVENTS
+  el.saveBtn.addEventListener("click", () => {
+    const date = el.date.value || new Date().toISOString().slice(0,10);
+    const symbol = (el.symbol.value || "US30").trim().toUpperCase();
+    const side = el.side.value;
+    const lots = num(el.lots.value);
+    const pips = num(el.pips.value);
+    const r = num(el.r.value);
+    const session = el.session.value || "";
+    const note = el.note.value.trim();
+
+    if (!symbol) return alert("Pon un símbolo.");
+    if (!side) return alert("Selecciona BUY/SELL.");
+    if (lots === null || lots <= 0) return alert("Lotaje inválido (ej: 0.10).");
+    if (pips === null) return alert("Pips inválidos (ej: 25 o -12).");
+
+    const editingId = el.saveBtn.dataset.editing;
+    const t = {
+      id: editingId || uid(),
+      date, symbol, side,
+      lots, pips,
+      r: (r === null ? null : r),
+      session,
+      note
+    };
+    upsertTrade(t);
+
+    // reset form
+    el.saveBtn.textContent = "Guardar";
+    delete el.saveBtn.dataset.editing;
+    resetForm();
+  });
+
+  el.resetBtn.addEventListener("click", () => {
+    el.saveBtn.textContent = "Guardar";
+    delete el.saveBtn.dataset.editing;
+    resetForm();
+  });
+
+  el.clearAllBtn.addEventListener("click", () => {
+    if (!confirm("¿Seguro que quieres borrar TODO el historial?")) return;
+    trades = [];
+    save(); render();
+  });
+
+  el.exportBtn.addEventListener("click", () => {
+    const csv = toCSV(trades);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `journal_trading_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  });
+
+  el.importInput.addEventListener("change", async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const imported = fromCSV(text);
+    if (!imported.length) return alert("No se pudo importar. Revisa el CSV.");
+    // merge (by id)
+    const map = new Map(trades.map(t => [t.id, t]));
+    for (const t of imported) map.set(t.id, t);
+    trades = Array.from(map.values()).sort((a,b) => (b.date||"").localeCompare(a.date||""));
+    save(); render();
+    alert(`Importado: ${imported.length} filas.`);
+    e.target.value = "";
+  });
+
+  ["input","change"].forEach(evt => {
+    el.search.addEventListener(evt, render);
+    el.filterSide.addEventListener(evt, render);
+    el.filterSymbol.addEventListener(evt, render);
+  });
+
+  // initial render
+  render();
+})();
+</script>
+</body>
+</html>
